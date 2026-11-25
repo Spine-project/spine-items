@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout,
     QLabel, QSizePolicy, QStackedWidget, QToolButton,
     QVBoxLayout, QWidget)
 
+from spinetoolbox.widgets.custom_combobox import ElideLeftComboBox
 from spinetoolbox.widgets.custom_qlineedits import PropertyQLineEdit
 from spine_items import resources_icons_rc
 
@@ -135,7 +136,7 @@ class Ui_Form(object):
         self.horizontalLayout_2.setSpacing(4)
         self.horizontalLayout_2.setObjectName(u"horizontalLayout_2")
         self.horizontalLayout_2.setContentsMargins(0, -1, -1, -1)
-        self.comboBox_executable = QComboBox(self.page_1)
+        self.comboBox_executable = ElideLeftComboBox(self.page_1)
         self.comboBox_executable.setObjectName(u"comboBox_executable")
         self.comboBox_executable.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.comboBox_executable.setStyleSheet(u"QComboBox[invalid=\"true\"] {color: red;}")
@@ -157,7 +158,7 @@ class Ui_Form(object):
         self.horizontalLayout_4.setSpacing(4)
         self.horizontalLayout_4.setObjectName(u"horizontalLayout_4")
         self.horizontalLayout_4.setContentsMargins(0, -1, -1, -1)
-        self.comboBox_julia_project = QComboBox(self.page_1)
+        self.comboBox_julia_project = ElideLeftComboBox(self.page_1)
         self.comboBox_julia_project.setObjectName(u"comboBox_julia_project")
         self.comboBox_julia_project.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.comboBox_julia_project.setStyleSheet(u"QComboBox[invalid=\"true\"] {color: red;}")
@@ -180,7 +181,7 @@ class Ui_Form(object):
         self.page_2.setObjectName(u"page_2")
         self.verticalLayout_3 = QVBoxLayout(self.page_2)
         self.verticalLayout_3.setObjectName(u"verticalLayout_3")
-        self.comboBox_kernel_specs = QComboBox(self.page_2)
+        self.comboBox_kernel_specs = ElideLeftComboBox(self.page_2)
         self.comboBox_kernel_specs.setObjectName(u"comboBox_kernel_specs")
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         sizePolicy.setHorizontalStretch(0)

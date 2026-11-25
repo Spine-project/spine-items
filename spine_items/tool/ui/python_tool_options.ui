@@ -63,7 +63,7 @@
    <item>
     <widget class="QStackedWidget" name="stackedWidget_python_options">
      <property name="currentIndex">
-      <number>0</number>
+      <number>1</number>
      </property>
      <widget class="QWidget" name="page_0">
       <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -94,7 +94,7 @@
           <number>0</number>
          </property>
          <item>
-          <widget class="QComboBox" name="comboBox_executable">
+          <widget class="ElideLeftComboBox" name="comboBox_executable">
            <property name="contextMenuPolicy">
             <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
            </property>
@@ -121,7 +121,7 @@
      <widget class="QWidget" name="page_2">
       <layout class="QVBoxLayout" name="verticalLayout_2">
        <item>
-        <widget class="QComboBox" name="comboBox_kernel_specs">
+        <widget class="ElideLeftComboBox" name="comboBox_kernel_specs">
          <property name="sizePolicy">
           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
            <horstretch>0</horstretch>
@@ -143,9 +143,6 @@
          <property name="contextMenuPolicy">
           <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
          </property>
-         <property name="toolTip">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select a Python kernel for &lt;span style=&quot; font-weight:700;&quot;&gt;Jupyter Console&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-         </property>
         </widget>
        </item>
       </layout>
@@ -161,6 +158,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>ElideLeftComboBox</class>
+   <extends>QComboBox</extends>
+   <header>spinetoolbox/widgets/custom_combobox.h</header>
+  </customwidget>
+ </customwidgets>
  <resources>
   <include location="../../ui/resources/resources_icons.qrc"/>
  </resources>

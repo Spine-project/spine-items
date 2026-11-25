@@ -19,8 +19,8 @@ import uuid
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import Qt, QVariantAnimation, Slot, QPointF, QPoint
-from PySide6.QtGui import QBrush, QIcon, QLinearGradient, QPalette
-from PySide6.QtWidgets import QFileDialog, QWidget, QApplication
+from PySide6.QtGui import QBrush, QIcon, QLinearGradient, QPalette, QFontMetrics
+from PySide6.QtWidgets import QFileDialog, QWidget, QApplication, QStyledItemDelegate, QStyleOptionViewItem, QComboBox, QLineEdit
 from spine_items.tool.utils import (
     get_julia_path_and_project,
     ShellOptions,
@@ -122,6 +122,21 @@ class SharedToolOptionsWidget(OptionsWidget):
         """Connects signals."""
 
     @staticmethod
+    def set_combo_tooltip(combo):
+        """Sets the item's tooltip for given combo box's selected item."""
+        item = combo.model().item(combo.currentIndex())
+        combo.setToolTip(item.toolTip())
+
+    @staticmethod
+    def configure_long_text_comboboxes(combos):
+        """Configures combobox popup lists for displaying long text entries."""
+        min_contents_length = 30
+        for combo in combos:
+            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(min_contents_length)
+            combo.view().setTextElideMode(Qt.TextElideMode.ElideMiddle)
+
+    @staticmethod
     def _set_execution_method_combobox(combo, execution_method):
         """Sets given combobox selection according to given execution method."""
         index = combo.findData(execution_method)
@@ -167,6 +182,9 @@ class PythonOptionsWidget(SharedToolOptionsWidget):
         )
         self.ui.comboBox_kernel_specs.setView(
             ComboListView(self.ui.comboBox_kernel_specs, self._show_python_kernel_context_menu)
+        )
+        self.configure_long_text_comboboxes(
+            [self.ui.comboBox_executable, self.ui.comboBox_kernel_specs]
         )
         self.populate_execution_method_comboboxes()
         self.ui.comboBox_executable.setModel(self.exec_models.python_interpreters_model)
@@ -299,6 +317,7 @@ class PythonOptionsWidget(SharedToolOptionsWidget):
             if not kernel_index.isValid():
                 kernel_index = self.exec_models.python_kernel_model.index(0, 0)
             self.ui.comboBox_kernel_specs.setCurrentIndex(kernel_index.row())
+            self.set_combo_tooltip(self.ui.comboBox_kernel_specs)
         else:
             # Python interpreter page
             self._set_python_execution_method_ui(ToolExecutionMethod.DIRECT)
@@ -306,6 +325,7 @@ class PythonOptionsWidget(SharedToolOptionsWidget):
             if not exec_index.isValid():
                 exec_index = self.exec_models.python_interpreters_model.index(0, 0)
             self.ui.comboBox_executable.setCurrentIndex(exec_index.row())
+            self.set_combo_tooltip(self.ui.comboBox_executable)
             interpreter_item = self.exec_models.python_interpreters_model.itemFromIndex(exec_index)
             set_combobox_item_invalid_property(self.ui.comboBox_executable, interpreter_item)
         self._block_signals(False)
@@ -374,6 +394,9 @@ class JuliaOptionsWidget(SharedToolOptionsWidget):
         )
         self.ui.comboBox_kernel_specs.setView(
             ComboListView(self.ui.comboBox_kernel_specs, self._show_julia_kernel_context_menu)
+        )
+        self.configure_long_text_comboboxes(
+            [self.ui.comboBox_executable, self.ui.comboBox_julia_project, self.ui.comboBox_kernel_specs]
         )
         self.populate_execution_method_combobox()
         self.ui.comboBox_executable.setModel(self.exec_models.julia_executables_model)
@@ -572,18 +595,21 @@ class JuliaOptionsWidget(SharedToolOptionsWidget):
             if not kernel_index.isValid():
                 kernel_index = self.exec_models.julia_kernel_model.index(0, 0)
             self.ui.comboBox_kernel_specs.setCurrentIndex(kernel_index.row())
+            self.set_combo_tooltip(self.ui.comboBox_kernel_specs)
         else:
             self._set_julia_execution_method_ui(ToolExecutionMethod.DIRECT)
             exec_index = self.exec_models.find_julia_executable_index(options["executable"])
             if not exec_index.isValid():
                 exec_index = self.exec_models.julia_executables_model.index(0, 0)
             self.ui.comboBox_executable.setCurrentIndex(exec_index.row())
+            self.set_combo_tooltip(self.ui.comboBox_executable)
             executable_item = self.exec_models.julia_executables_model.itemFromIndex(exec_index)
             set_combobox_item_invalid_property(self.ui.comboBox_executable, executable_item)
             env_index = self.exec_models.find_julia_project_index(options["project"])
             if not env_index.isValid():
                 env_index = self.exec_models.julia_projects_model.index(0, 0)
             self.ui.comboBox_julia_project.setCurrentIndex(env_index.row())
+            self.set_combo_tooltip(self.ui.comboBox_julia_project)
             env_item = self.exec_models.julia_projects_model.itemFromIndex(env_index)
             set_combobox_item_invalid_property(self.ui.comboBox_julia_project, env_item)
 
@@ -1063,8 +1089,6 @@ class ExecutableOptionsWidget(OptionsWidget):
         self.tool.update_options({"shell": self.get_shell()})
 
     def set_widget_disabled_state(self, enabled):
-        """Sets the enabled state for the Command line edit and the Shell combobox.
-        # TODO: Use this when tool spec does have or does not have a main file. (In do_update_options_widget())
-        """
+        """Sets the enabled state for the Command line edit and the Shell combobox."""
         self.ui.comboBox_shell.setDisabled(enabled)
         self.ui.lineEdit_command.setDisabled(enabled)

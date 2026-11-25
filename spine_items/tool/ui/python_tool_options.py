@@ -29,6 +29,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout,
     QLabel, QSizePolicy, QStackedWidget, QToolButton,
     QVBoxLayout, QWidget)
+
+from spinetoolbox.widgets.custom_combobox import ElideLeftComboBox
 from spine_items import resources_icons_rc
 
 class Ui_Form(object):
@@ -87,7 +89,7 @@ class Ui_Form(object):
         self.horizontalLayout_2.setSpacing(4)
         self.horizontalLayout_2.setObjectName(u"horizontalLayout_2")
         self.horizontalLayout_2.setContentsMargins(0, -1, -1, -1)
-        self.comboBox_executable = QComboBox(self.page_1)
+        self.comboBox_executable = ElideLeftComboBox(self.page_1)
         self.comboBox_executable.setObjectName(u"comboBox_executable")
         self.comboBox_executable.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.comboBox_executable.setStyleSheet(u"QComboBox[invalid=\"true\"] {color: red;}")
@@ -110,7 +112,7 @@ class Ui_Form(object):
         self.page_2.setObjectName(u"page_2")
         self.verticalLayout_2 = QVBoxLayout(self.page_2)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
-        self.comboBox_kernel_specs = QComboBox(self.page_2)
+        self.comboBox_kernel_specs = ElideLeftComboBox(self.page_2)
         self.comboBox_kernel_specs.setObjectName(u"comboBox_kernel_specs")
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         sizePolicy.setHorizontalStretch(0)
@@ -137,7 +139,7 @@ class Ui_Form(object):
 
         self.retranslateUi(Form)
 
-        self.stackedWidget_python_options.setCurrentIndex(0)
+        self.stackedWidget_python_options.setCurrentIndex(1)
 
 
         QMetaObject.connectSlotsByName(Form)
@@ -149,9 +151,6 @@ class Ui_Form(object):
         self.label_interpreter_or_kernel.setText(QCoreApplication.translate("Form", u"interpreter or kernel name placeholder", None))
 #if QT_CONFIG(tooltip)
         self.toolButton_browse_python.setToolTip(QCoreApplication.translate("Form", u"<html><head/><body><p>Pick a Python interpreter using a file browser</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.comboBox_kernel_specs.setToolTip(QCoreApplication.translate("Form", u"<html><head/><body><p>Select a Python kernel for <span style=\" font-weight:700;\">Jupyter Console</span></p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         pass
     # retranslateUi
