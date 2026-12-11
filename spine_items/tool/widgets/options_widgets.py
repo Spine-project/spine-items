@@ -19,14 +19,10 @@ import sys
 from typing import TYPE_CHECKING, Any
 import uuid
 from PySide6.QtCore import QPoint, QPointF, Qt, QVariantAnimation, Slot
-from PySide6.QtGui import QBrush, QFontMetrics, QIcon, QLinearGradient, QPalette
+from PySide6.QtGui import QBrush, QIcon, QLinearGradient, QPalette
 from PySide6.QtWidgets import (
     QApplication,
-    QComboBox,
     QFileDialog,
-    QLineEdit,
-    QStyledItemDelegate,
-    QStyleOptionViewItem,
     QWidget,
 )
 from spine_engine.utils.helpers import resolve_current_python_interpreter, resolve_default_julia_executable
@@ -54,6 +50,7 @@ from spinetoolbox.helpers import (
     select_and_add_julia_project,
     select_and_add_python_interpreter,
     set_combobox_item_invalid_property,
+    configure_long_text_comboboxes,
 )
 from spinetoolbox.spine_engine_worker import SpineEngineWorker
 from spinetoolbox.widgets.custom_menus import JuliaContextMenu, PythonContextMenu
@@ -136,15 +133,6 @@ class SharedToolOptionsWidget(OptionsWidget):
         combo.setToolTip(item.toolTip())
 
     @staticmethod
-    def configure_long_text_comboboxes(combos):
-        """Configures combobox popup lists for displaying long text entries."""
-        min_contents_length = 30
-        for combo in combos:
-            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-            combo.setMinimumContentsLength(min_contents_length)
-            combo.view().setTextElideMode(Qt.TextElideMode.ElideMiddle)
-
-    @staticmethod
     def _set_execution_method_combobox(combo, execution_method):
         """Sets given combobox selection according to given execution method."""
         index = combo.findData(execution_method)
@@ -191,7 +179,7 @@ class PythonOptionsWidget(SharedToolOptionsWidget):
         self.ui.comboBox_kernel_specs.setView(
             ComboListView(self.ui.comboBox_kernel_specs, self._show_python_kernel_context_menu)
         )
-        self.configure_long_text_comboboxes([self.ui.comboBox_executable, self.ui.comboBox_kernel_specs])
+        configure_long_text_comboboxes([self.ui.comboBox_executable, self.ui.comboBox_kernel_specs])
         self.populate_execution_method_comboboxes()
         self.ui.comboBox_executable.setModel(self.exec_models.python_interpreters_model)
         self.ui.comboBox_kernel_specs.setModel(self.exec_models.python_kernel_model)
@@ -401,7 +389,7 @@ class JuliaOptionsWidget(SharedToolOptionsWidget):
         self.ui.comboBox_kernel_specs.setView(
             ComboListView(self.ui.comboBox_kernel_specs, self._show_julia_kernel_context_menu)
         )
-        self.configure_long_text_comboboxes(
+        configure_long_text_comboboxes(
             [self.ui.comboBox_executable, self.ui.comboBox_julia_project, self.ui.comboBox_kernel_specs]
         )
         self.populate_execution_method_combobox()
