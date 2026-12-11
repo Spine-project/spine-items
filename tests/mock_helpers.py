@@ -14,8 +14,8 @@
 
 from contextlib import contextmanager
 import os.path
-from unittest import mock
 from typing import Any
+from unittest import mock
 from PySide6.QtCore import QAbstractTableModel, Qt
 from PySide6.QtGui import QStandardItemModel
 from PySide6.QtWidgets import QApplication, QMainWindow

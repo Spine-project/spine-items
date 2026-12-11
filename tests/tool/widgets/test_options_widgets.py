@@ -14,16 +14,16 @@
 
 import os
 import sys
-import pytest
 from unittest import mock
-from PySide6.QtGui import QStandardItem, QIcon
 from PySide6.QtCore import QPoint
+from PySide6.QtGui import QIcon, QStandardItem
+import pytest
 from spine_items.tool.tool_factory import ToolFactory
 from spine_items.tool.tool_specifications import ToolSpecification
 from spine_items.tool.widgets.options_widgets import (
+    ExecutableOptionsWidget,
     JuliaOptionsWidget,
     PythonOptionsWidget,
-    ExecutableOptionsWidget,
     ToolExecutionMethod,
 )
 from spinetoolbox.execution_models import ExecutionModels
@@ -45,7 +45,9 @@ class TestOptionsWidget:
         ow._set_ui_at_rest()
         # Check stackedWidget default page
         tool._options = {}
-        with mock.patch("spine_items.tool.widgets.options_widgets.default_julia_execution_settings") as mock_default_julia_settings:
+        with mock.patch(
+            "spine_items.tool.widgets.options_widgets.default_julia_execution_settings"
+        ) as mock_default_julia_settings:
             mock_default_julia_settings.return_value = {
                 "kernel_spec_name": "",
                 "env": "",
@@ -140,12 +142,14 @@ class TestOptionsWidget:
         ow.tool = tool
         # Check stackedWidget default page
         tool._options = {}
-        with mock.patch("spine_items.tool.widgets.options_widgets.default_python_execution_settings") as mock_default_python_settings:
+        with mock.patch(
+            "spine_items.tool.widgets.options_widgets.default_python_execution_settings"
+        ) as mock_default_python_settings:
             mock_default_python_settings.return_value = {
                 "kernel_spec_name": "",
                 "env": "",
                 "use_jupyter_console": False,
-                "executable": "python"
+                "executable": "python",
             }
             ow.do_update_options_widget({})
             assert mock_default_python_settings.call_count == 1
@@ -155,7 +159,7 @@ class TestOptionsWidget:
                 "kernel_spec_name": "default-kernel",
                 "env": "",
                 "use_jupyter_console": True,
-                "executable": ""
+                "executable": "",
             }
             ow.do_update_options_widget({})
             assert mock_default_python_settings.call_count == 2
@@ -200,9 +204,7 @@ class TestOptionsWidget:
             ow.ui.comboBox_kernel_specs.setCurrentIndex(0)
             ow._show_python_kernel_context_menu(QPoint(0, 0))
             mock_kernel_menu.assert_called_once()
-            mock_kernel_menu.assert_any_call(
-                mock.ANY, mock.ANY, mock.ANY, "/kernel/resource/dir", mock.ANY, mock.ANY
-            )
+            mock_kernel_menu.assert_any_call(mock.ANY, mock.ANY, mock.ANY, "/kernel/resource/dir", mock.ANY, mock.ANY)
 
     def test_julia_options_widget_context_menus(self, application, spine_toolbox_with_project):
         models = ExecutionModels(mock.MagicMock())
@@ -222,27 +224,23 @@ class TestOptionsWidget:
             ow.ui.comboBox_executable.setCurrentIndex(0)
             ow._show_julia_executables_context_menu(QPoint(0, 0))
             mock_exec_menu.assert_called_once()
-            mock_exec_menu.assert_any_call(
-                mock.ANY, mock.ANY, mock.ANY, "/some/julia", False, 0, ""
-            )
+            mock_exec_menu.assert_any_call(mock.ANY, mock.ANY, mock.ANY, "/some/julia", False, 0, "")
         with mock.patch("spine_items.tool.widgets.options_widgets.JuliaContextMenu") as mock_kernel_menu:
             ow.ui.comboBox_kernel_specs.setCurrentIndex(0)
             ow._show_julia_kernel_context_menu(QPoint(0, 0))
             mock_kernel_menu.assert_called_once()
-            mock_kernel_menu.assert_any_call(
-                mock.ANY, mock.ANY, mock.ANY, "/kernel/resource/dir", False, 2, ""
-            )
-        with (mock.patch("spine_items.tool.widgets.options_widgets.JuliaContextMenu") as mock_projects_menu,
-              mock.patch("os.path.exists") as mock_path_exists):
+            mock_kernel_menu.assert_any_call(mock.ANY, mock.ANY, mock.ANY, "/kernel/resource/dir", False, 2, "")
+        with (
+            mock.patch("spine_items.tool.widgets.options_widgets.JuliaContextMenu") as mock_projects_menu,
+            mock.patch("os.path.exists") as mock_path_exists,
+        ):
             mock_path_exists.return_value = True
             ow.ui.comboBox_executable.setCurrentIndex(0)
             ow.ui.comboBox_julia_project.setCurrentIndex(2)
             ow._show_julia_projects_context_menu(QPoint(0, 0))
             mock_projects_menu.assert_called_once()
             mock_path_exists.assert_called_once()
-            mock_projects_menu.assert_any_call(
-                mock.ANY, mock.ANY, mock.ANY, "/julia/project", False, 1, "/some"
-            )
+            mock_projects_menu.assert_any_call(mock.ANY, mock.ANY, mock.ANY, "/julia/project", False, 1, "/some")
 
     def test_activate_execution_method(self, application, spine_toolbox_with_project):
         # Test PythonOptionsWidget
@@ -313,8 +311,10 @@ class TestOptionsWidget:
         tool = factory.make_item("T", item_dict, spine_toolbox_with_project, spine_toolbox_with_project.project())
         tool.project.get_item = lambda name: tool
         tool_spec = ToolSpecification("spec", tool_type, "", list(), None, None)
-        with (mock.patch("spine_items.tool.tool.Tool._check_notifications") as mock_check_notifications,
-              mock.patch("spine_items.tool.tool.Tool.update_specification_icon") as mock_update_spec_icon):
+        with (
+            mock.patch("spine_items.tool.tool.Tool._check_notifications") as mock_check_notifications,
+            mock.patch("spine_items.tool.tool.Tool.update_specification_icon") as mock_update_spec_icon,
+        ):
             tool.set_specification(tool_spec)
             mock_check_notifications.assert_called_once()
             mock_update_spec_icon.assert_called_once()

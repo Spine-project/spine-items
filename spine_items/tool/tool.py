@@ -22,10 +22,9 @@ from spine_engine.config import TOOL_OUTPUT_DIR
 from spine_engine.project_item.project_item_resource import CmdLineArg, LabelArg, make_cmd_line_arg
 from spine_engine.utils.helpers import ExecutionDirection
 from spine_engine.utils.serialization import deserialize_path
-from spinetoolbox.project import SpineToolboxProject
 from spinetoolbox.helpers import SealCommand, open_url, same_path, select_directory_with_dialog
 from spinetoolbox.mvcmodels.file_list_models import FileListModel
-from .tool_specifications import ToolSpecification
+from spinetoolbox.project import SpineToolboxProject
 from ..commands import UpdateCmdLineArgsCommand, UpdateText
 from ..db_writer_item_base import DBWriterItemBase
 from ..models import ToolCommandLineArgsModel
@@ -38,9 +37,10 @@ from .commands import (
 from .executable_item import ExecutableItem
 from .item_info import ItemInfo
 from .output_resources import scan_for_resources
+from .tool_specifications import ToolSpecification
 from .utils import OptionsDict, find_file, flatten_file_path_duplicates
 from .widgets.custom_menus import ToolSpecificationMenu
-from .widgets.options_widgets import JuliaOptionsWidget, PythonOptionsWidget, ExecutableOptionsWidget
+from .widgets.options_widgets import ExecutableOptionsWidget, JuliaOptionsWidget, PythonOptionsWidget
 
 if TYPE_CHECKING:
     from spinetoolbox.ui_main import ToolboxUI

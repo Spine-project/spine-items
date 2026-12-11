@@ -19,10 +19,10 @@ import unittest
 from unittest import mock
 from spine_items.tool.tool_specifications import ExecutableTool, GAMSTool, JuliaTool, PythonTool
 from spine_items.tool.utils import (
-    default_python_execution_settings,
-    default_julia_execution_settings,
-    default_executable_execution_settings,
     ShellOptions,
+    default_executable_execution_settings,
+    default_julia_execution_settings,
+    default_python_execution_settings,
 )
 from tests.mock_helpers import MockQSettings
 

@@ -13,44 +13,52 @@
 """Provides OptionsWidget and subclasses for each tool type (julia, python, executable, gams)."""
 
 from __future__ import annotations
+from enum import Enum
 import os
 import sys
-import uuid
-from enum import Enum
 from typing import TYPE_CHECKING, Any
-from PySide6.QtCore import Qt, QVariantAnimation, Slot, QPointF, QPoint
-from PySide6.QtGui import QBrush, QIcon, QLinearGradient, QPalette, QFontMetrics
-from PySide6.QtWidgets import QFileDialog, QWidget, QApplication, QStyledItemDelegate, QStyleOptionViewItem, QComboBox, QLineEdit
+import uuid
+from PySide6.QtCore import QPoint, QPointF, Qt, QVariantAnimation, Slot
+from PySide6.QtGui import QBrush, QFontMetrics, QIcon, QLinearGradient, QPalette
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QFileDialog,
+    QLineEdit,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QWidget,
+)
+from spine_engine.utils.helpers import resolve_current_python_interpreter, resolve_default_julia_executable
+from spine_items.commands import UpdateText
 from spine_items.tool.utils import (
-    get_julia_path_and_project,
     ShellOptions,
-    default_python_execution_settings,
-    default_julia_execution_settings,
     check_options,
+    default_julia_execution_settings,
+    default_python_execution_settings,
+    get_julia_path_and_project,
 )
 from spine_items.utils import escape_backward_slashes
-from spine_items.commands import UpdateText
-from spinetoolbox.widgets.custom_qwidgets import ComboListView
-from spinetoolbox.widgets.custom_menus import PythonContextMenu, JuliaContextMenu
-from spinetoolbox.widgets.notification import Notification
+from spinetoolbox.config import JULIA_TOOL_EXECUTION_MODES, PYTHON_TOOL_EXECUTION_MODES
 from spinetoolbox.execution_managers import QProcessExecutionManager
 from spinetoolbox.helpers import (
     CharIconEngine,
-    get_open_file_name_in_last_dir,
-    make_settings_dict_for_engine,
     SealCommand,
-    set_combobox_item_invalid_property,
     get_current_item,
     get_current_item_data,
-    restore_saved_python_kernel,
+    get_open_file_name_in_last_dir,
+    make_settings_dict_for_engine,
     restore_saved_julia_kernel,
-    select_and_add_python_interpreter,
+    restore_saved_python_kernel,
     select_and_add_julia_executable,
     select_and_add_julia_project,
+    select_and_add_python_interpreter,
+    set_combobox_item_invalid_property,
 )
 from spinetoolbox.spine_engine_worker import SpineEngineWorker
-from spine_engine.utils.helpers import resolve_current_python_interpreter, resolve_default_julia_executable
-from spinetoolbox.config import PYTHON_TOOL_EXECUTION_MODES, JULIA_TOOL_EXECUTION_MODES
+from spinetoolbox.widgets.custom_menus import JuliaContextMenu, PythonContextMenu
+from spinetoolbox.widgets.custom_qwidgets import ComboListView
+from spinetoolbox.widgets.notification import Notification
 
 if TYPE_CHECKING:
     from PySide6.QtGui import QStandardItemModel
@@ -183,9 +191,7 @@ class PythonOptionsWidget(SharedToolOptionsWidget):
         self.ui.comboBox_kernel_specs.setView(
             ComboListView(self.ui.comboBox_kernel_specs, self._show_python_kernel_context_menu)
         )
-        self.configure_long_text_comboboxes(
-            [self.ui.comboBox_executable, self.ui.comboBox_kernel_specs]
-        )
+        self.configure_long_text_comboboxes([self.ui.comboBox_executable, self.ui.comboBox_kernel_specs])
         self.populate_execution_method_comboboxes()
         self.ui.comboBox_executable.setModel(self.exec_models.python_interpreters_model)
         self.ui.comboBox_kernel_specs.setModel(self.exec_models.python_kernel_model)

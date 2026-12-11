@@ -12,23 +12,23 @@
 
 """Utility functions for the Tool project item."""
 
+from datetime import datetime
+from enum import Enum
 import glob
 import json
 import os.path
-import re
 from pathlib import Path
-from datetime import datetime
+import re
 from typing import TypedDict
 from typing_extensions import NotRequired
-from enum import Enum
 from spine_engine.logger_interface import LoggerInterface
 from spine_engine.project_item.project_item_resource import ProjectItemResource
 from spine_engine.utils.helpers import (
     AppSettings,
     custom_find_kernel_specs,
+    resolve_current_python_interpreter,
     resolve_default_julia_executable,
     resolve_julia_project,
-    resolve_current_python_interpreter,
 )
 
 
