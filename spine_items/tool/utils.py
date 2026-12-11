@@ -13,6 +13,7 @@
 """Utility functions for the Tool project item."""
 
 from datetime import datetime
+from enum import Enum
 import glob
 import json
 import os.path
@@ -25,9 +26,19 @@ from spine_engine.project_item.project_item_resource import ProjectItemResource
 from spine_engine.utils.helpers import (
     AppSettings,
     custom_find_kernel_specs,
-    resolve_julia_executable,
+    resolve_current_python_interpreter,
+    resolve_default_julia_executable,
     resolve_julia_project,
 )
+
+
+class ShellOptions(Enum):
+    """Contains the Shell Options for Executable Tool types. The values here are stored into the json file."""
+
+    DIRECT = ""
+    CMD = "cmd.exe"
+    POWERSHELL = "powershell.exe"
+    BASH = "bash"
 
 
 class OptionsDict(TypedDict):
@@ -36,12 +47,11 @@ class OptionsDict(TypedDict):
     julia_sysimage: NotRequired[str]
 
 
-def get_julia_path_and_project(exec_settings: dict, settings: AppSettings) -> list[str] | None:
-    """Returns path to Julia and --project=path/to/project in a list based on Tool specs execution settings.
+def get_julia_path_and_project(exec_settings: dict) -> list[str] | None:
+    """Returns path to Julia and --project=path/to/project in a list based on given execution settings.
 
     Args:
         exec_settings: Execution settings.
-        settings: Application settings.
 
     Returns:
         E.g. ["path/to/julia", "--project=path/to/project/"] or None if kernel does not exist.
@@ -65,15 +75,18 @@ def get_julia_path_and_project(exec_settings: dict, settings: AppSettings) -> li
         if project:
             retval.append(f"--project={project}")
         return retval
-    julia = exec_settings["executable"]
-    if not julia:
-        julia = resolve_julia_executable(settings)
-    project = exec_settings["project"]
-    if not project:
-        project = resolve_julia_project(settings)
-    retval = [julia]
-    if project:
-        retval.append(f"--project={project}")
+    julia = exec_settings.get("executable")
+    if julia is None:
+        raise RuntimeError("'executable' key missing from Julia execution settings")
+    if julia == "":
+        julia = resolve_default_julia_executable()
+    project = exec_settings.get("project")
+    if project is None:
+        raise RuntimeError("'project' key missing from Julia execution settings")
+    if project == "":
+        retval = [julia]
+    else:
+        retval = [julia, f"--project={project}"]
     return retval
 
 
@@ -226,3 +239,74 @@ def make_dir_if_necessary(d: dict, directory: str | Path) -> bool:
         except OSError:
             return False
     return True
+
+
+def check_options(tooltype, current_options, logger, qsettings=None):
+    """Returns the default options based on given tool type if options are
+    missing. If some but not all options are available, fills in the missing
+    key-value pairs with default values.
+
+    Args:
+        tooltype (str): Tool spec type
+        current_options (dict): Options dict to check
+        logger (LoggerInterface): For logging
+        qsettings (QSettings): Toolbox settings
+
+    Returns:
+        dict: Original or modified dict depending on if required key-values are present
+    """
+    if tooltype == "python":
+        defaults = default_python_execution_settings(qsettings)
+    elif tooltype == "julia":
+        defaults = default_julia_execution_settings(qsettings)
+    elif tooltype == "executable":
+        defaults = default_executable_execution_settings()
+    else:
+        logger.msg_error.emit(f"Default execution settings for {tooltype} do not exist")
+        return {}
+    if not current_options:
+        return defaults
+    # If key is missing, insert the key and the default value
+    for key in defaults.keys():
+        if key not in current_options.keys():
+            current_options[key] = defaults[key]
+    # Check python executable consistency
+    # If default Python interpreter (in Settings->Tools) is not the current Python interpreter, selecting the
+    # current Python interpreter in Tool properties and executing doesn't work as expected.
+    if tooltype == "python":
+        if current_options["executable"] == "" and defaults["executable"] != "":
+            current_options["executable"] = resolve_current_python_interpreter()
+    return current_options
+
+
+def default_python_execution_settings(qsettings):
+    """Returns default Python Tool execution settings."""
+    d = dict()
+    is_conda = qsettings.value("appSettings/pythonCondaKernel", defaultValue="0")
+    use_jupyter_console = qsettings.value("appSettings/usePythonKernel", defaultValue="0") != "0"
+    d["kernel_spec_name"] = qsettings.value("appSettings/pythonKernel", defaultValue="")
+    d["env"] = "" if is_conda == "0" else "conda"
+    d["use_jupyter_console"] = use_jupyter_console
+    d["executable"] = qsettings.value("appSettings/pythonPath", defaultValue="")
+    return d
+
+
+def default_julia_execution_settings(qsettings):
+    """Returns default Julia Tool execution settings."""
+    d = dict()
+    is_conda = qsettings.value("appSettings/juliaCondaKernel", defaultValue="0")
+    use_jupyter_console = qsettings.value("appSettings/useJuliaKernel", defaultValue="0") != "0"
+    d["kernel_spec_name"] = qsettings.value("appSettings/juliaKernel", defaultValue="")
+    d["env"] = "" if is_conda == "0" else "conda"
+    d["use_jupyter_console"] = use_jupyter_console
+    d["executable"] = qsettings.value("appSettings/juliaPath", defaultValue="")
+    d["project"] = qsettings.value("appSettings/juliaProjectPath", defaultValue="")
+    return d
+
+
+def default_executable_execution_settings():
+    """Returns default Executable Tool execution settings."""
+    d = dict()
+    d["cmd"] = ""
+    d["shell"] = ShellOptions.DIRECT.value
+    return d

@@ -13,6 +13,7 @@
 """Contains ToolInstance classes."""
 
 import os
+import shlex
 import sys
 from spine_engine.execution_managers.kernel_execution_manager import KernelExecutionManager
 from spine_engine.execution_managers.persistent_execution_manager import (
@@ -21,7 +22,7 @@ from spine_engine.execution_managers.persistent_execution_manager import (
 )
 from spine_engine.execution_managers.process_execution_manager import ProcessExecutionManager
 from spine_engine.utils.helpers import resolve_conda_executable, resolve_gams_executable, resolve_python_interpreter
-from spine_items.tool.utils import get_julia_path_and_project
+from spine_items.tool.utils import ShellOptions, check_options, get_julia_path_and_project
 from spine_items.utils import escape_backward_slashes
 
 
@@ -56,6 +57,10 @@ class ToolInstance:
     @property
     def owner(self):
         return self._owner
+
+    @property
+    def options(self):
+        return self._owner.options
 
     def is_running(self):
         return self.exec_mngr is not None
@@ -182,7 +187,7 @@ class JuliaToolInstance(ToolInstance):
     def make_sysimage_arg(self):
         """Returns a '--sysimage=path/to/sysimage' arg for the Julia
         process or None if the sysimage path is missing or invalid."""
-        sysimage_path = self._owner.options.get("julia_sysimage", "")
+        sysimage_path = self.options.get("julia_sysimage", "")
         if sysimage_path == "":
             return None
         if sysimage_path != "" and not os.path.isfile(sysimage_path):
@@ -192,22 +197,28 @@ class JuliaToolInstance(ToolInstance):
 
     def prepare(self, args):
         """See base class."""
-        self.tool_specification.init_execution_settings()  # Set default execution settings if they are missing
-        julia_args = get_julia_path_and_project(self.tool_specification.execution_settings, self._settings)
+        options = check_options("julia", self.options, self._logger, self.tool_specification.qsettings)
+        exec_settings = {
+            "kernel_spec_name": options["kernel_spec_name"],
+            "env": options["env"],
+            "use_jupyter_console": options["use_jupyter_console"],
+            "executable": options["executable"],
+            "project": options["project"],
+        }
+        julia_args = get_julia_path_and_project(exec_settings)
         if not julia_args:
-            k_name = self.tool_specification.execution_settings["kernel_spec_name"]
-            self._logger.msg_error.emit(f"Invalid kernel '{k_name}'. Missing resource dir or corrupted kernel.json.")
-            raise RuntimeError()
+            k_name = exec_settings["kernel_spec_name"]
+            raise RuntimeError(f"Invalid kernel '{k_name}'. Missing resource dir or corrupted kernel.json.")
         cmdline_args = self.tool_specification.cmdline_args + args
         if self.prepare_sysimg_maker(julia_args, cmdline_args):
             return
         sysimage_arg = self.make_sysimage_arg()
         commands = self.make_julia_commands(cmdline_args)
-        if self.tool_specification.execution_settings["use_jupyter_console"]:
+        if exec_settings["use_jupyter_console"]:
             server_ip = "127.0.0.1"
             if self._settings.value("engineSettings/remoteExecutionEnabled", defaultValue="false") == "true":
                 server_ip = self._settings.value("engineSettings/remoteHost", "")
-            kernel_name = self.tool_specification.execution_settings["kernel_spec_name"]
+            kernel_name = exec_settings["kernel_spec_name"]
             extra_switches = [sysimage_arg] if sysimage_arg else None
             self.exec_mngr = KernelExecutionManager(
                 self._logger,
@@ -293,15 +304,15 @@ class PythonToolInstance(ToolInstance):
 
     def prepare(self, args):
         """See base class."""
-        self.tool_specification.init_execution_settings()  # Initialize execution settings
         cmdline_args = self.tool_specification.cmdline_args + args
-        if self.tool_specification.execution_settings["use_jupyter_console"]:
+        options = check_options("python", self.options, self._logger, self.tool_specification.qsettings)
+        if options["use_jupyter_console"]:
             server_ip = "127.0.0.1"
             if self._settings.value("engineSettings/remoteExecutionEnabled", defaultValue="false") == "true":
                 server_ip = self._settings.value("engineSettings/remoteHost", "")
-            kernel_name = self.tool_specification.execution_settings["kernel_spec_name"]
+            kernel_name = options["kernel_spec_name"]
             commands = self.make_python_jupyter_console_commands(cmdline_args)
-            env = self.tool_specification.execution_settings["env"]  # Activate environment if "conda"
+            env = options["env"]  # Activate environment if "conda"
             conda_exe = resolve_conda_executable(self._settings.value("appSettings/condaPath", defaultValue=""))
             self.exec_mngr = KernelExecutionManager(
                 self._logger,
@@ -314,7 +325,7 @@ class PythonToolInstance(ToolInstance):
                 server_ip=server_ip,
             )
         else:
-            interpreter = self.tool_specification.execution_settings["executable"]
+            interpreter = options["executable"]
             python_exe = interpreter if interpreter else resolve_python_interpreter(self._settings)
             commands = self.make_python_basic_console_commands(cmdline_args)
             alias = f"python {' '.join([self.tool_specification.main_prgm] + cmdline_args)}"
@@ -360,28 +371,32 @@ class ExecutableToolInstance(ToolInstance):
 
     def prepare(self, args):
         """See base class."""
+        options = check_options("executable", self.options, self._logger)
         if not self.tool_specification.main_prgm:  # Run command
-            cmd = self.tool_specification.execution_settings["cmd"].split()  # Convert str to list
-            shell = self.tool_specification.execution_settings["shell"]
-            if not shell:
-                # If shell is not given (empty str), The first item in cmd list will be considered as self.program.
-                # The rest of the cmd list will be considered as cmd line args
+            command = options["cmd"].strip()
+            if not command:
+                raise RuntimeError("Command missing")
+            shell = options["shell"]
+            cmd = []
+            if shell == ShellOptions.DIRECT.value:
+                cmd = shlex.split(command, posix=(sys.platform != "win32"))
                 self.program = cmd.pop(0)
+            elif shell == ShellOptions.BASH.value:
+                self.program = "sh"
+                cmd.extend(["-c", command])
+            elif shell == ShellOptions.CMD.value:
+                self.program = shell
+                cmd.extend(["/C", command])
+            elif shell == ShellOptions.POWERSHELL.value:
+                self.program = shell
+                cmd.extend(["-NoProfile", "-NonInteractive", "-Command", command])
             else:
-                # If shell is given, the shell will be set as self.program and the cmd list will be considered
-                # as cmd line args
-                if shell == "bash":
-                    self.program = "sh"
-                else:
-                    self.program = shell
-            if self.program in {"cmd.exe", "cmd"}:
-                # If cmd.exe shell is not given the /C flag, it will just open cmd.exe in the Execution Log
-                if "/C" not in cmd:
-                    cmd = ["/C"] + cmd
-            # The final command line args list (self.args) consists of three (3) parts:
-            # 1. The first part is the cmd list
-            # 2. The second part is the Tool Specification cmd line args
-            # 3. The third part is the Tool cmd line args
+                self.program = shell
+                cmd.append(command)
+            # The final command line args list (self.args) consists of:
+            # 1. Shell/direct-execution arguments
+            # 2. Tool Specification command-line arguments
+            # 3. Tool command-line arguments
             self.args = cmd + self.tool_specification.cmdline_args + args
         else:  # Run main program file
             main_program_file = os.path.join(self.basedir, self.tool_specification.main_prgm)
@@ -393,7 +408,7 @@ class ExecutableToolInstance(ToolInstance):
                     self.program = main_program_file
                 self.append_cmdline_args(args)
             else:
-                raise RuntimeError(f"main program file {main_program_file} does not exist.")
+                raise RuntimeError(f"main program file {main_program_file} doesn't exist.")
         self.exec_mngr = ProcessExecutionManager(self._logger, self.program, self.args, workdir=self.basedir)
 
     def execute(self):
